@@ -2,7 +2,6 @@ require('dotenv').config();
 const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder } = require('discord.js');
 const { joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus } = require('@discordjs/voice');
 const playdl = require('play-dl');
-const ytdlexec = require('youtube-dl-exec');
 const config = require('./config');
 const { getControls, getEmbed, registerCommands, play, controles } = require('./commands/index');
 
@@ -24,8 +23,9 @@ const manager = {
       if (!results.length) throw new Error('No se encontro');
       return { title: results[0].title, url: results[0].url, thumbnail: results[0].thumbnails[0]?.url, duration: results[0].durationRaw, requester };
     }
-    const info = await ytdlexec(query, { dumpSingleJson: true, noPlaylist: true, skipDownload: true });
-    return { title: info.title, url: query, thumbnail: info.thumbnail, duration: info.duration_string, requester };
+    // Si es link, sacamos info con play-dl también
+    const info = await playdl.video_info(query);
+    return { title: info.video_details.title, url: query, thumbnail: info.video_details.thumbnails[0]?.url, duration: info.video_details.durationRaw, requester };
   },
 
   async createQueue(guildId, voiceChannel, textChannelId) {
@@ -52,19 +52,15 @@ const manager = {
     }
     if (!queue.current) return;
     try {
-      const stream = ytdlexec.exec(queue.current.url, { output: '-', format: 'bestaudio', quiet: true }, { stdio: ['ignore', 'pipe', 'ignore'] });
-      const resource = createAudioResource(stream.stdout, { inlineVolume: true });
-      resource.volume.setVolume(queue.volume / 100);
-      queue.resource = resource;
-      queue.player.play(resource);
-      await channel.send({ embeds: [getEmbed(queue, queue.current)], components: getControls(queue.player, queue.loop) });
-    } catch (e) {
-      console.log('Error yt-dlp, usando play-dl', e.message);
       const stream = await playdl.stream(queue.current.url);
       const resource = createAudioResource(stream.stream, { inputType: stream.type, inlineVolume: true });
       resource.volume.setVolume(queue.volume / 100);
       queue.resource = resource;
       queue.player.play(resource);
+      await channel.send({ embeds: [getEmbed(queue, queue.current)], components: getControls(queue.player, queue.loop) });
+    } catch (e) {
+      console.log('Error play-dl', e.message);
+      channel.send({ content: 'Error al reproducir la canción' });
     }
   }
 };
