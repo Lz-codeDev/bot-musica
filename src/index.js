@@ -2,6 +2,7 @@ require('dotenv').config();
 const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder } = require('discord.js');
 const { joinVoiceChannel, createAudioPlayer, createAudioResource, AudioPlayerStatus } = require('@discordjs/voice');
 const playdl = require('play-dl');
+const ytdl = require('@distube/ytdl-core');
 const config = require('./config');
 const { getControls, getEmbed, registerCommands, play, controles } = require('./commands/index');
 
@@ -23,7 +24,6 @@ const manager = {
       if (!results.length) throw new Error('No se encontro');
       return { title: results[0].title, url: results[0].url, thumbnail: results[0].thumbnails[0]?.url, duration: results[0].durationRaw, requester };
     }
-    // Si es link, sacamos info con play-dl también
     const info = await playdl.video_info(query);
     return { title: info.video_details.title, url: query, thumbnail: info.video_details.thumbnails[0]?.url, duration: info.video_details.durationRaw, requester };
   },
@@ -43,7 +43,6 @@ const manager = {
     const queue = queues.get(guildId);
     if (!queue) return;
     if (queue.loop === 'song' && queue.current) {
-      // repetir misma
     } else if (queue.loop === 'queue' && queue.current) {
       queue.songs.push(queue.current);
       queue.current = queue.songs.shift();
@@ -52,14 +51,14 @@ const manager = {
     }
     if (!queue.current) return;
     try {
-      const stream = await playdl.stream(queue.current.url);
-      const resource = createAudioResource(stream.stream, { inputType: stream.type, inlineVolume: true });
+      const stream = ytdl(queue.current.url, { filter: 'audioonly', quality: 'highestaudio', highWaterMark: 1 << 25 });
+      const resource = createAudioResource(stream, { inlineVolume: true });
       resource.volume.setVolume(queue.volume / 100);
       queue.resource = resource;
       queue.player.play(resource);
       await channel.send({ embeds: [getEmbed(queue, queue.current)], components: getControls(queue.player, queue.loop) });
     } catch (e) {
-      console.log('Error play-dl', e.message);
+      console.log('Error ytdl-core', e.message);
       channel.send({ content: 'Error al reproducir la canción' });
     }
   }
