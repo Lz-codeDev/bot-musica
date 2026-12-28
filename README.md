@@ -1,3 +1,4 @@
+<img width="2048" height="1152" alt="WhatsApp Image 2026-12-27 at 9 52 46 PM" src="https://github.com/user-attachments/assets/04e1daf2-efd1-409c-a460-162f2bf2508b" />
 # 🦈 SHARK MUSIC
 
 El bot de música más rápido para tu comunidad SHARK ONLINE. Listo para bot-hosting.net 24/7.
