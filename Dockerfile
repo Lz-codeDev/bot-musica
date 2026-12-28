@@ -1,5 +1,5 @@
 # Usa Node 20
-FROM node:20
+FROM node:22
 # Carpeta donde va el bot
 WORKDIR /app
 # Copia los archivos de dependencias
